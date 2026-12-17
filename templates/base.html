@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TIARAWIGS — Luxury Hair & Wigs{% endblock %}</title>
+    <script>
+        // Apply theme before first paint to avoid flash
+        (function () {
+            // Default to light; only go dark if the user explicitly chose it
+            if (localStorage.getItem('theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        ink: '#0A0A0A',
+                        paper: '#FFFFFF',
+                        emerald: '#059669',
+                        gold: '#D4AF37',
+                        night: '#0A0A0A',
+                        coal: '#141414',
+                        line: '#33262C',
+                        snow: '#FFFFFF',
+                        ivory: '#FFFFFF',
+                        blush: '#FDF4F7',
+                        blushborder: '#F2D5DF',
+                        dustyrose: '#B85D78',
+                        rosebg: '#FCE8EF',
+                        roseborder: '#EEB8C8',
+                        rosegold: '#D9829B',
+                        rosegoldlight: '#F4A6BE',
+                        oosbg: '#FDF2F5',
+                        oostext: '#9E4E66',
+                        oosborder: '#EAB8C7',
+                        warmborder: '#F2D5DF',
+                        charcoal: '#2A2124',
+                        warmgray: '#6F5D64',
+                        stongray: '#9A868D',
+                        golddeep: '#B8860B',
+                        goldbg: '#FDF9EE',
+                        goldline: '#DFC278',
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up { animation: fadeInUp 0.55s ease-out both; }
+        .animate-fade-up-1 { animation-delay: 0.05s; }
+        .animate-fade-up-2 { animation-delay: 0.12s; }
+        .animate-fade-up-3 { animation-delay: 0.19s; }
+        .animate-fade-up-4 { animation-delay: 0.26s; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-ivory text-charcoal dark:bg-night dark:text-snow antialiased overflow-x-hidden transition-colors duration-200">
+
+    <!-- Announcement bar -->
+    <div class="bg-blush text-charcoal dark:bg-coal dark:text-snow text-[11px] sm:text-xs tracking-[0.2em] uppercase text-center py-2 px-4 border-b border-blushborder/70 dark:border-rosegold/20">
+        Secure Paystack checkout · Delivery fee paid on arrival
+    </div>
+
+    <!-- Navigation -->
+    <header class="sticky top-0 z-50 bg-white/95 dark:bg-night/90 backdrop-blur border-b border-goldline dark:border-rosegold/20 transition-colors duration-200">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <a href="/" class="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+                    TIARA<span class="text-golddeep dark:text-gold">WIGS</span>
+                </a>
+
+                <!-- Desktop links -->
+                <div class="hidden md:flex items-center space-x-8 text-sm font-medium tracking-wide">
+                    <a href="/" class="hover:text-emerald transition-colors">Shop</a>
+                    <a href="/#categories" class="hover:text-emerald transition-colors">Categories</a>
+                    <a href="/cart" class="relative hover:text-emerald transition-colors flex items-center gap-1.5 min-h-[44px]">
+                        Cart
+                        <span id="cart-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-emerald text-white text-[11px] font-semibold">{{ cart_count }}</span>
+                    </a>
+                    {% if current_user_name %}
+                        {% if current_user_role == 'admin' %}
+                        <a href="/admin" class="hover:text-emerald transition-colors">Admin Panel</a>
+                        {% endif %}
+                        <a href="/dashboard" class="hover:text-emerald transition-colors">My Orders</a>
+                        <span class="text-stongray">Hi, {{ current_user_name }}</span>
+                        <a href="/logout" class="hover:text-emerald transition-colors">Logout</a>
+                    {% else %}
+                        <a href="/login" class="hover:text-emerald transition-colors">Login</a>
+                        <a href="/register" class="bg-[#059669] hover:bg-[#047857] text-white px-5 py-2.5 rounded-full shadow-sm transition-colors active:scale-95">Sign Up</a>
+                    {% endif %}
+                </div>
+
+                <!-- Right cluster: theme toggle + mobile menu -->
+                <div class="flex items-center gap-1">
+                    <button id="theme-toggle" type="button" aria-label="Toggle theme"
+                            class="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-stongray hover:bg-rosebg dark:hover:bg-coal transition-colors">
+                        <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/>
+                        </svg>
+                        <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/>
+                        </svg>
+                    </button>
+
+                    <button id="mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-drawer"
+                            class="md:hidden p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Mobile drawer -->
+    <div id="drawer-backdrop" class="fixed inset-0 z-[60] bg-black/50 hidden md:hidden"></div>
+    <aside id="mobile-drawer"
+           class="fixed top-0 right-0 z-[70] h-full w-72 max-w-[85vw] bg-white dark:bg-coal border-l border-warmborder dark:border-line shadow-2xl transform translate-x-full transition-transform duration-300 ease-out md:hidden flex flex-col">
+        <div class="flex items-center justify-between px-5 h-16 border-b border-warmborder dark:border-line">
+            <span class="font-serif text-xl font-bold">Menu</span>
+            <button id="drawer-close" type="button" aria-label="Close menu" class="p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <nav class="flex flex-col px-5 py-4 text-sm font-medium tracking-wide flex-1">
+            <a href="/" class="drawer-link py-3.5 border-b border-warmborder dark:border-line hover:text-emerald transition-colors">Shop</a>
+            <a href="/#categories" class="drawer-link py-3.5 border-b border-warmborder dark:border-line hover:text-emerald transition-colors">Categories</a>
+            <a href="/cart" class="drawer-link py-3.5 border-b border-warmborder dark:border-line hover:text-emerald transition-colors flex items-center justify-between">
+                Cart
+                <span id="cart-badge-drawer" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-emerald text-white text-[11px] font-semibold">{{ cart_count }}</span>
+            </a>
+            {% if current_user_name %}
+                {% if current_user_role == 'admin' %}
+                <a href="/admin" class="drawer-link py-3.5 border-b border-warmborder dark:border-line hover:text-emerald transition-colors">Admin Panel</a>
+                {% endif %}
+                <a href="/dashboard" class="drawer-link py-3.5 border-b border-warmborder dark:border-line hover:text-emerald transition-colors">My Orders</a>
+                <p class="text-xs text-stongray py-3">Signed in as {{ current_user_name }}</p>
+                <a href="/logout" class="drawer-link mt-2 bg-[#059669] hover:bg-[#047857] text-white px-5 py-3.5 rounded-full text-center shadow-sm transition-colors">Logout</a>
+            {% else %}
+                <a href="/login" class="drawer-link py-3.5 border-b border-warmborder dark:border-line hover:text-emerald transition-colors">Login</a>
+                <a href="/register" class="drawer-link mt-3 bg-[#059669] hover:bg-[#047857] text-white px-5 py-3.5 rounded-full text-center shadow-sm transition-colors">Sign Up</a>
+            {% endif %}
+        </nav>
+    </aside>
+
+    <!-- Flash messages -->
+    {% if flashes %}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 space-y-2">
+        {% for category, message in flashes %}
+        <div class="px-4 py-3 rounded-lg text-sm font-medium transition-colors
+                    {% if category == 'error' %}bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900
+                    {% elif category == 'success' %}bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900
+                    {% else %}bg-blush dark:bg-coal text-dustyrose dark:text-rosegoldlight border border-blushborder dark:border-rosegold/30{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-coal text-charcoal dark:text-snow border-t border-goldline dark:border-rosegold/20 mt-24 transition-colors duration-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                <div>
+                    <p class="font-serif text-2xl font-bold mb-4">TIARA<span class="text-[#B8860B] dark:text-[#D4AF37]">WIGS</span></p>
+                    <p class="text-sm text-warmgray dark:text-stongray leading-relaxed">Luxury human hair wigs, bundles, braided styles, and hair care — curated in Ghana and delivered nationwide.</p>
+                </div>
+                <div>
+                    <p class="text-xs tracking-[0.2em] uppercase text-[#B8860B] dark:text-[#D4AF37] mb-4">Shop</p>
+                    <ul class="space-y-2 text-sm text-warmgray dark:text-stongray">
+                        <li><a href="/" class="hover:text-charcoal dark:hover:text-white transition-colors">All Products</a></li>
+                        <li><a href="/#categories" class="hover:text-charcoal dark:hover:text-white transition-colors">Categories</a></li>
+                        <li><a href="/cart" class="hover:text-charcoal dark:hover:text-white transition-colors">Cart</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="text-xs tracking-[0.2em] uppercase text-[#B8860B] dark:text-[#D4AF37] mb-4">Account</p>
+                    <ul class="space-y-2 text-sm text-warmgray dark:text-stongray">
+                        <li><a href="/login" class="hover:text-charcoal dark:hover:text-white transition-colors">Login</a></li>
+                        <li><a href="/register" class="hover:text-charcoal dark:hover:text-white transition-colors">Sign Up</a></li>
+                        <li><a href="/dashboard" class="hover:text-charcoal dark:hover:text-white transition-colors">My Orders</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-warmborder dark:border-line mt-10 pt-6 text-center text-xs text-stongray">
+                &copy; 2026 Tiarawigs. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Theme toggle
+        const themeBtn = document.getElementById('theme-toggle');
+        const iconSun = document.getElementById('icon-sun');
+        const iconMoon = document.getElementById('icon-moon');
+
+        function syncThemeIcon() {
+            const isDark = document.documentElement.classList.contains('dark');
+            iconSun.classList.toggle('hidden', !isDark);
+            iconMoon.classList.toggle('hidden', isDark);
+        }
+        syncThemeIcon();
+
+        themeBtn.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            syncThemeIcon();
+        });
+
+        // Mobile drawer
+        const drawerBtn = document.getElementById('mobile-menu-btn');
+        const drawer = document.getElementById('mobile-drawer');
+        const backdrop = document.getElementById('drawer-backdrop');
+        const drawerClose = document.getElementById('drawer-close');
+
+        function openDrawer() {
+            drawer.classList.remove('translate-x-full');
+            backdrop.classList.remove('hidden');
+            drawerBtn.setAttribute('aria-expanded', 'true');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeDrawer() {
+            drawer.classList.add('translate-x-full');
+            backdrop.classList.add('hidden');
+            drawerBtn.setAttribute('aria-expanded', 'false');
+            document.body.style.overflow = '';
+        }
+        drawerBtn.addEventListener('click', openDrawer);
+        drawerClose.addEventListener('click', closeDrawer);
+        backdrop.addEventListener('click', closeDrawer);
+        document.querySelectorAll('.drawer-link').forEach(a => a.addEventListener('click', closeDrawer));
+    </script>
+
+    {% if whatsapp_number %}
+    <a href="https://wa.me/{{ whatsapp_number }}?text={{ 'Hello Tiarawigs! I need help with my order.'|urlencode }}"
+       target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"
+       class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform duration-200">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+    </a>
+    {% endif %}
+</body>
+</html>

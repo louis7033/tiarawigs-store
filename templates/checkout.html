@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout — Tiarawigs{% endblock %}
+
+{% block content %}
+<section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <h1 class="font-serif text-3xl sm:text-4xl font-bold mb-8">Checkout</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        <!-- Form -->
+        <form method="POST" action="/checkout" class="lg:col-span-7 bg-white dark:bg-coal border border-warmborder dark:border-line rounded-2xl p-6 sm:p-8 shadow-sm space-y-5 transition-colors duration-200 hover:border-rosegold dark:hover:border-rosegold/40">
+            <div>
+                <label for="full_name" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">Full Name *</label>
+                <input type="text" id="full_name" name="full_name" required
+                       class="w-full px-4 py-3 min-h-[44px] rounded-lg border border-warmborder dark:border-line bg-white dark:bg-night text-charcoal dark:text-snow focus:border-emerald focus:ring-1 focus:ring-emerald outline-none text-sm transition-colors">
+            </div>
+            <div>
+                <label for="phone" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">Phone Number (delivery & MoMo) *</label>
+                <input type="tel" id="phone" name="phone" required placeholder="+233 XX XXX XXXX"
+                       class="w-full px-4 py-3 min-h-[44px] rounded-lg border border-warmborder dark:border-line bg-white dark:bg-night text-charcoal dark:text-snow focus:border-emerald focus:ring-1 focus:ring-emerald outline-none text-sm transition-colors">
+            </div>
+            <div>
+                <label for="delivery_zone" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">Delivery Region *</label>
+                <select id="delivery_zone" name="delivery_zone" required
+                        class="w-full px-4 py-3 min-h-[44px] rounded-lg border border-warmborder dark:border-line bg-white dark:bg-night text-charcoal dark:text-snow focus:border-emerald focus:ring-1 focus:ring-emerald outline-none text-sm transition-colors">
+                    <option value="">Select region…</option>
+                    {% for zone in delivery_zones %}
+                    <option value="{{ zone }}">{{ zone }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="address" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">Detailed Delivery Address * <span class="normal-case text-stongray">(town/city, landmark, street)</span></label>
+                <textarea id="address" name="address" rows="3" required
+                          class="w-full px-4 py-3 rounded-lg border border-warmborder dark:border-line bg-white dark:bg-night text-charcoal dark:text-snow focus:border-emerald focus:ring-1 focus:ring-emerald outline-none text-sm transition-colors"
+                          placeholder="House number, street, landmark, city…"></textarea>
+            </div>
+
+            <div class="border-t border-warmborder dark:border-line pt-5">
+                <p class="text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-3">Payment</p>
+                <div class="flex items-center gap-3 text-sm text-charcoal dark:text-stongray bg-blush dark:bg-coal rounded-lg px-4 py-3">
+                    <svg class="w-5 h-5 text-emerald shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
+                    Paystack — Mobile Money or Card (GHS)
+                </div>
+            </div>
+
+            <button type="submit"
+                    class="w-full py-4 min-h-[44px] rounded-full bg-[#059669] text-white text-sm font-semibold tracking-wide hover:bg-[#047857] transition-colors active:scale-95">
+                Pay GH₵ {{ "%.2f"|format(subtotal) }}
+            </button>
+            <p class="text-[11px] text-stongray text-center">Items only — you'll be redirected to Paystack to complete payment securely.</p>
+        </form>
+
+        <!-- Order summary -->
+        <div class="lg:col-span-5">
+            <div class="bg-white dark:bg-coal border border-warmborder dark:border-line rounded-2xl p-6 shadow-sm sticky top-24 transition-colors duration-200 hover:border-rosegold dark:hover:border-rosegold/40">
+                <h2 class="font-serif text-xl font-semibold mb-4">Order Summary</h2>
+                <div class="space-y-3 max-h-72 overflow-y-auto">
+                    {% for item in items %}
+                    <div class="flex gap-3 items-center">
+                        <img src="{{ item.image_url }}" alt="{{ item.name }}" class="w-12 h-14 object-cover rounded-md bg-blush dark:bg-coal">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium truncate">{{ item.name }}</p>
+                            <p class="text-xs text-stongray">Length / Option: {{ item.size_label }} × {{ item.quantity }}</p>
+                        </div>
+                        <p class="text-sm font-semibold whitespace-nowrap">GH₵ {{ "%.2f"|format(item.price_ghs|float * item.quantity) }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="border-t border-warmborder dark:border-line mt-4 pt-4 space-y-2 text-sm">
+                    <div class="flex justify-between text-warmgray dark:text-stongray"><span>Items Subtotal</span><span>GH₵ {{ "%.2f"|format(subtotal) }}</span></div>
+                    <div class="rounded-lg border border-blushborder dark:border-rosegold/30 bg-blush dark:bg-coal px-3 py-2.5">
+                        <p class="text-xs font-medium text-charcoal dark:text-stongray leading-snug">Delivery Fee: Paid directly to rider/courier on arrival (varies by exact location)</p>
+                    </div>
+                    <div class="flex justify-between font-semibold pt-2 border-t border-warmborder dark:border-line"><span>Total Due Now</span><span class="font-serif text-xl">GH₵ {{ "%.2f"|format(subtotal) }}</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

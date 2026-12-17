@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Admin — Tiarawigs{% endblock %}
+
+{% block content %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+        <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-golddeep dark:text-gold mb-3">Owner Dashboard</p>
+            <h1 class="font-serif text-4xl font-bold">Admin Panel</h1>
+            <p class="text-warmgray dark:text-stongray text-sm mt-2">Signed in as <span class="font-medium text-charcoal">{{ current_user_name }}</span></p>
+        </div>
+        <a href="{{ url_for('admin_product_add') }}"
+           class="inline-flex items-center justify-center gap-2 bg-[#059669] text-white px-6 py-3 rounded-full text-sm font-semibold hover:bg-[#047857] transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            Add New Product
+        </a>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+        <div class="border border-warmborder dark:border-line rounded-xl p-5 hover:border-rosegold dark:hover:border-rosegold/40 transition-colors">
+            <p class="text-[11px] uppercase tracking-[0.2em] text-stongray mb-2">Total Products</p>
+            <p class="font-serif text-3xl font-bold">{{ stats.total_products }}</p>
+        </div>
+        <div class="border border-warmborder dark:border-line rounded-xl p-5 hover:border-rosegold dark:hover:border-rosegold/40 transition-colors">
+            <p class="text-[11px] uppercase tracking-[0.2em] text-stongray mb-2">Out of Stock</p>
+            <p class="font-serif text-3xl font-bold text-red-600">{{ stats.out_of_stock }}</p>
+        </div>
+        <div class="border border-warmborder dark:border-line rounded-xl p-5 hover:border-rosegold dark:hover:border-rosegold/40 transition-colors">
+            <p class="text-[11px] uppercase tracking-[0.2em] text-stongray mb-2">Low Stock</p>
+            <p class="font-serif text-3xl font-bold text-golddeep dark:text-gold">{{ stats.low_stock }}</p>
+        </div>
+        <div class="border border-warmborder dark:border-line rounded-xl p-5 hover:border-rosegold dark:hover:border-rosegold/40 transition-colors">
+            <p class="text-[11px] uppercase tracking-[0.2em] text-stongray mb-2">Total Users</p>
+            <p class="font-serif text-3xl font-bold">{{ stats.total_users }}</p>
+        </div>
+    </div>
+
+    <!-- Product table (desktop) -->
+    <div class="hidden md:block border border-warmborder dark:border-line rounded-xl overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-blush dark:bg-coal text-left">
+                <tr>
+                    <th class="px-5 py-3 text-[11px] uppercase tracking-wider text-warmgray dark:text-stongray">Product</th>
+                    <th class="px-5 py-3 text-[11px] uppercase tracking-wider text-warmgray dark:text-stongray">Category</th>
+                    <th class="px-5 py-3 text-[11px] uppercase tracking-wider text-warmgray dark:text-stongray">Price</th>
+                    <th class="px-5 py-3 text-[11px] uppercase tracking-wider text-warmgray dark:text-stongray">Length / Option & Stock</th>
+                    <th class="px-5 py-3 text-[11px] uppercase tracking-wider text-warmgray dark:text-stongray">Status</th>
+                    <th class="px-5 py-3 text-[11px] uppercase tracking-wider text-warmgray dark:text-stongray text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                {% for p in products %}
+                <tr class="align-top">
+                    <td class="px-5 py-4">
+                        <div class="flex items-center gap-3">
+                            <img src="{{ p.image_url }}" alt="{{ p.name }}" class="w-12 h-12 object-cover rounded-lg bg-blush dark:bg-coal">
+                            <div>
+                                <p class="font-medium">{{ p.name }}</p>
+                                <p class="text-xs text-stongray">#{{ p.id }}</p>
+                                {% if p.hair_texture %}
+                                <p class="text-xs text-dustyrose dark:text-rosegoldlight mt-0.5">{{ p.hair_texture }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-5 py-4 text-charcoal dark:text-stongray">{{ p.category }}</td>
+                    <td class="px-5 py-4 font-medium whitespace-nowrap">GH₵ {{ "%.2f"|format(p.price_ghs) }}</td>
+                    <td class="px-5 py-4">
+                        <div class="flex flex-wrap gap-1 max-w-[220px]">
+                            {% for s in p.sizes %}
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border
+                                         {% if s.stock_qty > 0 %}border-warmborder dark:border-line text-charcoal dark:text-stongray{% else %}border-warmborder dark:border-line text-stongray line-through{% endif %}">
+                                {{ s.size_label }}:{{ s.stock_qty }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="px-5 py-4">
+                        {% if p.is_sold_out %}
+                        <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold bg-oosbg dark:bg-coal text-oostext dark:text-rosegoldlight border border-oosborder dark:border-rosegold/30">Out of Stock</span>
+                        {% elif p.total_stock <= 10 %}
+                        <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">Low Stock</span>
+                        {% else %}
+                        <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">In Stock</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-5 py-4">
+                        <div class="flex items-center justify-end gap-2">
+                            <form method="POST" action="{{ url_for('admin_product_toggle_stock', product_id=p.id) }}">
+                                <button type="submit" class="px-3 py-1.5 rounded-full text-xs font-medium border border-warmborder dark:border-line hover:border-rosegold dark:hover:border-rosegold/40 hover:text-dustyrose dark:hover:text-rosegoldlight transition-colors">
+                                    {% if p.is_out_of_stock %}Restock{% else %}Mark OOS{% endif %}
+                                </button>
+                            </form>
+                            <a href="{{ url_for('admin_product_edit', product_id=p.id) }}"
+                               class="px-3 py-1.5 rounded-full text-xs font-medium bg-charcoal dark:bg-snow text-white dark:text-night hover:bg-[#059669] dark:hover:text-white transition-colors">Edit</a>
+                            <form method="POST" action="{{ url_for('admin_product_delete', product_id=p.id) }}"
+                                  onsubmit="return confirm('Delete {{ p.name }}? This cannot be undone.');">
+                                <button type="submit" class="px-3 py-1.5 rounded-full text-xs font-medium border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="px-5 py-10 text-center text-stongray">No products yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Product cards (mobile) -->
+    <div class="md:hidden space-y-4">
+        {% for p in products %}
+        <div class="border border-warmborder dark:border-line rounded-xl p-4 hover:border-rosegold dark:hover:border-rosegold/40 transition-colors">
+            <div class="flex gap-4">
+                <img src="{{ p.image_url }}" alt="{{ p.name }}" class="w-20 h-24 object-cover rounded-lg bg-blush dark:bg-coal shrink-0">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="font-medium truncate">{{ p.name }}</p>
+                            <p class="text-xs text-stongray">{{ p.category }} · GH₵ {{ "%.2f"|format(p.price_ghs) }}</p>
+                        </div>
+                        {% if p.is_sold_out %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-oosbg dark:bg-coal text-oostext dark:text-rosegoldlight border border-oosborder dark:border-rosegold/30 shrink-0">OOS</span>
+                        {% elif p.total_stock <= 10 %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 shrink-0">Low</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 shrink-0">In Stock</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex flex-wrap gap-1 mt-2">
+                        {% for s in p.sizes %}
+                        <span class="px-2 py-0.5 rounded-full text-[11px] border border-warmborder dark:border-line
+                                     {% if s.stock_qty == 0 %}text-stongray line-through{% else %}text-charcoal dark:text-stongray{% endif %}">
+                            {{ s.size_label }}:{{ s.stock_qty }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-4">
+                <form method="POST" action="{{ url_for('admin_product_toggle_stock', product_id=p.id) }}" class="flex-1">
+                    <button type="submit" class="w-full py-2 rounded-full text-xs font-medium border border-warmborder dark:border-line hover:border-rosegold dark:hover:border-rosegold/40 hover:text-dustyrose dark:hover:text-rosegoldlight transition-colors">
+                        {% if p.is_out_of_stock %}Restock{% else %}Mark Out of Stock{% endif %}
+                    </button>
+                </form>
+                <a href="{{ url_for('admin_product_edit', product_id=p.id) }}"
+                   class="flex-1 text-center py-2 rounded-full text-xs font-medium bg-charcoal dark:bg-snow text-white dark:text-night hover:bg-[#059669] dark:hover:text-white transition-colors">Edit</a>
+                <form method="POST" action="{{ url_for('admin_product_delete', product_id=p.id) }}" class="flex-1"
+                      onsubmit="return confirm('Delete {{ p.name }}?');">
+                    <button type="submit" class="w-full py-2 rounded-full text-xs font-medium border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">Delete</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Orders -->
+    <div class="mt-16">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold mb-6">Orders</h2>
+        {% if orders %}
+        <div class="space-y-4">
+            {% for o in orders %}
+            <div class="border border-warmborder dark:border-line rounded-xl bg-white dark:bg-coal shadow-sm overflow-hidden hover:border-rosegold dark:hover:border-rosegold/40 transition-colors">
+                <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-warmborder dark:border-line">
+                    <div>
+                        <p class="text-sm font-semibold">Order #{{ o.id }} — GH₵ {{ "%.2f"|format(o.total_amount_ghs) }}</p>
+                        <p class="text-xs text-stongray">{{ o.created_at.strftime('%d %b %Y, %H:%M') }} · {{ o.customer_name }} · {{ o.phone }} · {{ o.customer_email }}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold
+                            {% if o.payment_status == 'paid' %}bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400
+                            {% elif o.payment_status == 'failed' %}bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400
+                            {% else %}bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400{% endif %}">
+                            {{ o.payment_status|capitalize }}
+                        </span>
+                    </div>
+                </div>
+                <div class="px-5 py-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-wider text-stongray mb-2">Items</p>
+                        <ul class="space-y-1 text-sm">
+                            {% for item in o['items'] %}
+                            <li>{{ item.product_name }} — Length / Option: {{ item.size_label }} × {{ item.quantity }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="text-[11px] uppercase tracking-wider text-stongray mb-2">Delivery — Pay on Arrival</p>
+                        <p class="text-sm font-medium text-emerald">{{ o.delivery_zone }}</p>
+                        <p class="text-xs text-warmgray dark:text-stongray mt-1">{{ o.phone }}</p>
+                        <p class="text-xs text-warmgray dark:text-stongray mt-0.5">{{ o.delivery_address }}</p>
+                        <p class="text-xs text-stongray mt-1">Ref: {{ o.paystack_reference }}</p>
+                    </div>
+                </div>
+                <div class="px-5 py-4 border-t border-warmborder dark:border-line flex flex-wrap items-center gap-3">
+                    <span class="text-xs text-warmgray dark:text-stongray">Status:</span>
+                    <form method="POST" action="{{ url_for('admin_order_status', order_id=o.id) }}" class="flex items-center gap-2">
+                        <select name="order_status" class="text-sm border border-warmborder dark:border-line rounded-lg px-3 py-1.5 bg-white dark:bg-coal">
+                            {% for st in ['pending','processing','shipped','delivered','cancelled'] %}
+                            <option value="{{ st }}" {% if o.order_status == st %}selected{% endif %}>{{ st|capitalize }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="px-4 py-1.5 rounded-full text-xs font-medium bg-charcoal dark:bg-snow text-white dark:text-night hover:bg-[#059669] dark:hover:text-white transition-colors">Update</button>
+                    </form>
+                    <a href="{{ o.whatsapp_url }}" target="_blank" rel="noopener"
+                       class="ml-auto inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-[#25D366] text-white hover:bg-[#1eb856] transition-colors">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                        Message on WhatsApp
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-stongray border border-dashed border-warmborder dark:border-line rounded-xl px-5 py-10 text-center">No orders yet.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

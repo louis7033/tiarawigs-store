@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Shop — Tiarawigs{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<section class="bg-blush dark:bg-coal">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10 text-center">
+        <p class="text-xs tracking-[0.3em] uppercase text-golddeep dark:text-gold mb-4 animate-fade-up">Luxury Hair · Ghana</p>
+        <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight animate-fade-up animate-fade-up-1">
+            Hair That Turns<br class="hidden sm:block"> Heads Everywhere
+        </h1>
+        <p class="mt-5 text-warmgray dark:text-stongray max-w-xl mx-auto text-sm sm:text-base animate-fade-up animate-fade-up-2">
+            HD lace wigs, virgin bundles, braided styles, and hair care — selected for shine, movement, and everyday confidence.
+        </p>
+    </div>
+</section>
+
+<!-- Filter bar -->
+<section id="categories" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+    <!-- Category tabs -->
+    <div class="flex flex-wrap justify-center gap-2 mb-5">
+        {% for cat in ['All', 'Lace Front Wigs', 'Closure Wigs', 'Bundles & Frontals', 'Braided Wigs', 'Hair Care & Accessories'] %}
+        {% set params = {'q': filters.q, 'category': cat, 'length': filters.length} %}
+        <a href="/?{{ params | urlencode }}"
+           class="px-4 py-2.5 min-h-[44px] inline-flex items-center rounded-full text-xs font-medium tracking-wide uppercase border transition-colors active:scale-95
+                  {% if filters.category == cat %}bg-rosebg text-dustyrose border-roseborder dark:bg-rosegold/10 dark:text-rosegoldlight dark:border-rosegold/40{% else %}border-warmborder dark:border-line text-charcoal dark:text-snow hover:bg-rosebg hover:text-dustyrose dark:hover:bg-rosegold/10 dark:hover:text-rosegoldlight hover:border-rosegold dark:hover:border-rosegold/40{% endif %}">
+            {{ cat }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Search + length -->
+    <form method="GET" action="/" class="flex flex-col sm:flex-row gap-3 max-w-2xl mx-auto">
+        <input type="hidden" name="category" value="{{ filters.category }}">
+        <div class="relative flex-1">
+            <svg class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-stongray" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="m21 21-5.2-5.2m2.2-5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg>
+            <input type="text" name="q" value="{{ filters.q }}" placeholder="Search wigs, bundles, hair care…"
+                   class="w-full pl-11 pr-4 py-3 min-h-[44px] rounded-full border border-warmborder dark:border-line bg-white dark:bg-coal text-charcoal dark:text-snow text-sm focus:border-emerald focus:ring-1 focus:ring-emerald outline-none transition-colors">
+        </div>
+        <select name="length" class="px-4 py-3 min-h-[44px] rounded-full border border-warmborder dark:border-line bg-white dark:bg-coal text-charcoal dark:text-snow text-sm focus:border-emerald outline-none transition-colors">
+            <option value="">All Lengths / Options</option>
+            <optgroup label="Hair Lengths">
+                {% for n in range(10, 32, 2) %}
+                <option value="{{ n }}&quot;" {% if filters.length == n ~ '"' %}selected{% endif %}>{{ n }}"</option>
+                {% endfor %}
+            </optgroup>
+            <optgroup label="Options">
+                <option value="Standard" {% if filters.length == 'Standard' %}selected{% endif %}>Standard</option>
+            </optgroup>
+        </select>
+        <button type="submit" class="px-6 py-3 min-h-[44px] rounded-full bg-charcoal dark:bg-snow text-white dark:text-night text-sm font-semibold hover:bg-[#059669] dark:hover:bg-[#059669] dark:hover:text-white transition-colors active:scale-95">Search</button>
+    </form>
+
+    {% if filters.q or filters.category != 'All' or filters.length %}
+    <div class="text-center mt-4">
+        <a href="/" class="text-xs text-stongray hover:text-red-600 underline underline-offset-2 transition-colors">Clear filters</a>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Product grid -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+    <div class="flex items-end justify-between mb-8">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold">The Collection</h2>
+        <p class="text-sm text-stongray">{{ products|length }} products</p>
+    </div>
+
+    {% if products %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-12">
+        {% for product in products %}
+        {% set out_of_stock = product.is_out_of_stock or product.total_stock == 0 %}
+        <article class="group flex flex-col animate-fade-up animate-fade-up-{{ loop.index0 % 4 + 1 }}">
+            <!-- Image -->
+            <div class="relative aspect-[3/4] overflow-hidden bg-blush dark:bg-coal rounded-sm border border-blushborder dark:border-rosegold/30 transition-colors group-hover:border-rosegold dark:group-hover:border-rosegold/40">
+                <a href="{{ url_for('product_detail', product_id=product.id) }}">
+                    <img src="{{ product.image_url }}"
+                         alt="{{ product.name }}"
+                         class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                         loading="lazy">
+                </a>
+                {% if out_of_stock %}
+                <div class="absolute inset-0 bg-white/60 dark:bg-night/60 backdrop-blur-[1px] flex items-center justify-center">
+                    <span class="bg-oosbg dark:bg-coal text-oostext dark:text-rosegoldlight text-[11px] font-semibold tracking-[0.2em] uppercase px-5 py-2.5 rounded-full border border-oosborder dark:border-rosegold/30">
+                        Out of Stock
+                    </span>
+                </div>
+                {% else %}
+                <div class="absolute top-3 left-3 bg-rosebg/90 dark:bg-coal/90 backdrop-blur text-[10px] font-semibold tracking-[0.15em] uppercase px-3 py-1.5 rounded-full text-dustyrose dark:text-rosegoldlight border border-roseborder/70 dark:border-rosegold/30">
+                    {{ product.category }}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Info -->
+            <div class="pt-5 flex flex-col flex-1">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="font-serif text-lg sm:text-xl font-semibold leading-snug">
+                            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="hover:underline underline-offset-4 transition-colors">{{ product.name }}</a>
+                        </h3>
+                        <p class="text-xs text-stongray mt-1 uppercase tracking-wider">{{ product.category }}</p>
+                        {% if product.hair_texture %}
+                        <p class="mt-1 inline-block rounded-full border border-roseborder/70 bg-rosebg px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-dustyrose dark:border-rosegold/30 dark:bg-rosegold/10 dark:text-rosegoldlight">{{ product.hair_texture }}</p>
+                        {% endif %}
+                    </div>
+                    <p class="font-semibold whitespace-nowrap">GH₵ {{ "%.2f"|format(product.price_ghs) }}</p>
+                </div>
+
+                <p class="text-sm text-warmgray dark:text-stongray mt-3 leading-relaxed line-clamp-2">{{ product.description }}</p>
+
+                <!-- Lengths / options -->
+                {% if product.sizes %}
+                <div class="mt-4">
+                    <p class="text-[10px] font-semibold tracking-[0.2em] uppercase text-stongray mb-2">Select Length / Option</p>
+                    <div class="flex flex-wrap gap-1.5" data-product-id="{{ product.id }}">
+                        {% for size in product.sizes %}
+                        <button type="button"
+                                class="size-btn min-w-[44px] h-11 px-2.5 rounded-full border text-xs font-medium transition-colors active:scale-95
+                                       {% if size.stock_qty > 0 %}
+                                           border-warmborder dark:border-line hover:border-rosegold dark:hover:border-rosegold/40 hover:bg-rosebg hover:text-dustyrose dark:hover:bg-rosegold/10 dark:hover:text-rosegoldlight
+                                       {% else %}
+                                           border-warmborder dark:border-line text-stongray line-through cursor-not-allowed
+                                       {% endif %}"
+                                {% if size.stock_qty <= 0 %}disabled{% endif %}
+                                data-size="{{ size.size_label }}"
+                                data-stock="{{ size.stock_qty }}">
+                            {{ size.size_label }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Add to cart -->
+                <div class="mt-5 pt-4 border-t border-warmborder dark:border-line">
+                    {% if out_of_stock %}
+                    <button disabled
+                            class="w-full py-3.5 min-h-[44px] rounded-full bg-oosbg dark:bg-coal text-oostext dark:text-rosegoldlight text-sm font-semibold tracking-wide cursor-not-allowed border border-oosborder dark:border-rosegold/30">
+                        Out of Stock
+                    </button>
+                    {% else %}
+                    <button type="button"
+                            class="add-to-cart-btn w-full py-3.5 min-h-[44px] rounded-full bg-[#059669] text-white text-sm font-semibold tracking-wide hover:bg-[#047857] transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                            data-product-id="{{ product.id }}"
+                            data-product-name="{{ product.name }}"
+                            data-price="{{ product.price_ghs }}"
+                            disabled>
+                        Select a Length / Option
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-24 text-stongray">
+        <p class="font-serif text-2xl text-charcoal dark:text-snow mb-2">No products found</p>
+        <p class="text-sm">Try adjusting your search or filters.</p>
+    </div>
+    {% endif %}
+</section>
+
+<script>
+    document.querySelectorAll('[data-product-id]').forEach(group => {
+        const productId = group.dataset.productId;
+        const btn = document.querySelector(`.add-to-cart-btn[data-product-id="${productId}"]`);
+        if (!btn) return;
+
+        group.querySelectorAll('.size-btn:not(:disabled)').forEach(sizeBtn => {
+            sizeBtn.addEventListener('click', () => {
+                group.querySelectorAll('.size-btn').forEach(b => {
+                    b.classList.remove('border-rosegold', 'bg-rosebg', 'text-dustyrose', 'dark:border-rosegold', 'dark:bg-rosegold/10', 'dark:text-rosegoldlight', 'ring-2', 'ring-rosegold', 'ring-offset-1', 'ring-offset-paper', 'dark:ring-offset-night');
+                });
+                sizeBtn.classList.add('border-rosegold', 'bg-rosebg', 'text-dustyrose', 'dark:border-rosegold', 'dark:bg-rosegold/10', 'dark:text-rosegoldlight');
+                btn.disabled = false;
+                btn.textContent = `Add to Cart — ${sizeBtn.dataset.size}`;
+                btn.dataset.selectedSize = sizeBtn.dataset.size;
+            });
+        });
+    });
+
+    document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (btn.disabled || !btn.dataset.selectedSize) return;
+
+            btn.disabled = true;
+            const original = btn.textContent;
+            btn.textContent = 'Adding…';
+
+            try {
+                const res = await fetch('/cart/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        product_id: btn.dataset.productId,
+                        size_label: btn.dataset.selectedSize,
+                    }),
+                });
+                const data = await res.json();
+
+                if (res.status === 401 || data.auth_required) {
+                    window.location.href = '/login';
+                    return;
+                }
+                if (!data.ok) {
+                    alert(data.error || 'Could not add item to cart.');
+                    btn.disabled = false;
+                    btn.textContent = original;
+                    return;
+                }
+
+                document.querySelectorAll('#cart-badge, #cart-badge-mobile, #cart-badge-drawer').forEach(b => {
+                    b.textContent = data.cart_count;
+                });
+                btn.textContent = 'Added ✓';
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.textContent = original;
+                }, 1200);
+            } catch (e) {
+                btn.disabled = false;
+                btn.textContent = original;
+                alert('Something went wrong. Please try again.');
+            }
+        });
+    });
+</script>
+
+{% endblock %}

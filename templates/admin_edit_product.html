@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if product else 'Add' }} Product — Tiarawigs{% endblock %}
+
+{% block content %}
+<section class="max-w-2xl mx-auto px-4 py-12">
+    <a href="{{ url_for('admin_panel') }}" class="text-sm text-stongray hover:text-charcoal transition-colors">&larr; Back to Admin</a>
+    <h1 class="font-serif text-3xl sm:text-4xl font-bold mt-4 mb-8">
+        {{ 'Edit Product' if product else 'Add New Product' }}
+    </h1>
+
+    <form method="POST" action="{{ action }}" enctype="multipart/form-data" class="bg-white dark:bg-coal border border-warmborder dark:border-line rounded-2xl p-6 sm:p-8 shadow-sm space-y-5 transition-colors hover:border-rosegold dark:hover:border-rosegold/40">
+        <!-- Name -->
+        <div>
+            <label for="name" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">Product Name *</label>
+            <input type="text" id="name" name="name" required value="{{ product.name if product else '' }}"
+                   class="w-full px-4 py-3 rounded-lg border border-warmborder dark:border-line focus:border-emerald focus:ring-1 focus:ring-emerald outline-none text-sm">
+        </div>
+
+        <!-- Category -->
+        <div>
+            <label for="category" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">Category *</label>
+            <select id="category" name="category" required
+                    class="w-full px-4 py-3 rounded-lg border border-warmborder dark:border-line focus:border-emerald focus:ring-1 focus:ring-emerald outline-none text-sm bg-white dark:bg-coal">
+                <option value="">Select category…</option>
+                {% for cat in ['Lace Front Wigs', 'Closure Wigs', 'Bundles & Frontals', 'Braided Wigs', 'Hair Care & Accessories'] %}
+                <option value="{{ cat }}" {% if product and product.category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Hair texture -->
+        <div>
+            <label for="hair_texture" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">Hair Texture / Detail</label>
+            <input type="text" id="hair_texture" name="hair_texture" maxlength="80"
+                   value="{{ product.hair_texture if product else '' }}"
+                   placeholder="e.g. HD Lace • Bone Straight"
+                   class="w-full px-4 py-3 rounded-lg border border-warmborder dark:border-line focus:border-emerald focus:ring-1 focus:ring-emerald outline-none text-sm">
+        </div>
+
+        <!-- Description -->
+        <div>
+            <label for="description" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">Description</label>
+            <textarea id="description" name="description" rows="3"
+                      class="w-full px-4 py-3 rounded-lg border border-warmborder dark:border-line focus:border-emerald focus:ring-1 focus:ring-emerald outline-none text-sm">{{ product.description if product else '' }}</textarea>
+        </div>
+
+        <!-- Price -->
+        <div>
+            <label for="price_ghs" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">Price (GH₵) *</label>
+            <input type="number" id="price_ghs" name="price_ghs" required min="0" step="0.01"
+                   value="{{ product.price_ghs if product else '' }}"
+                   class="w-full px-4 py-3 rounded-lg border border-warmborder dark:border-line focus:border-emerald focus:ring-1 focus:ring-emerald outline-none text-sm">
+        </div>
+
+        <!-- Image -->
+        <div>
+            <label for="image" class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray mb-1.5">
+                Product Image {{ '(leave empty to keep current)' if product else '' }}
+            </label>
+            {% if product %}
+            <img src="{{ product.image_url }}" alt="Current" class="w-32 h-40 object-cover rounded-lg bg-blush dark:bg-coal mb-3">
+            {% endif %}
+            <input type="file" id="image" name="image" accept="image/*"
+                   class="w-full text-sm text-warmgray dark:text-stongray file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-charcoal dark:file:bg-snow file:text-white dark:file:text-night file:text-xs file:font-semibold hover:file:bg-[#059669] transition-colors">
+        </div>
+
+        <!-- Length / Option & Stock -->
+        <div>
+            <div class="mb-3">
+                <label class="block text-xs font-medium uppercase tracking-wider text-warmgray dark:text-stongray">Length / Option & Stock *</label>
+            </div>
+            <div id="size-inputs" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+            <p id="size-hint" class="text-xs text-stongray mt-2">Select a category to choose lengths / options.</p>
+        </div>
+
+        <!-- Out of stock flag -->
+        <label class="flex items-center gap-3 text-sm text-charcoal dark:text-stongray cursor-pointer">
+            <input type="checkbox" id="manual_oos" class="w-4 h-4 accent-emerald">
+            Mark as out of stock regardless of quantities
+        </label>
+
+        <div class="flex gap-3 pt-2">
+            <button type="submit"
+                    class="flex-1 py-3.5 rounded-full bg-[#059669] text-white text-sm font-semibold tracking-wide hover:bg-[#047857] transition-colors">
+                {{ 'Save Changes' if product else 'Add Product' }}
+            </button>
+            <a href="{{ url_for('admin_panel') }}"
+               class="px-6 py-3.5 rounded-full border border-warmborder dark:border-line text-sm font-medium hover:border-rosegold dark:hover:border-rosegold/40 transition-colors">Cancel</a>
+        </div>
+    </form>
+</section>
+
+<script>
+    const PRESETS = {{ size_presets | tojson }};
+    const EXISTING_SIZES = {{ (product.sizes if product else []) | tojson }};
+    const categorySelect = document.getElementById('category');
+    const container = document.getElementById('size-inputs');
+    const hint = document.getElementById('size-hint');
+    const oosCheckbox = document.getElementById('manual_oos');
+    const form = document.querySelector('form');
+
+    // Hidden field so manual OOS survives the auto-calc on submit
+    const oosInput = document.createElement('input');
+    oosInput.type = 'hidden';
+    oosInput.name = 'manual_out_of_stock';
+    oosInput.value = '1';
+    form.appendChild(oosInput);
+    form.addEventListener('submit', () => {
+        oosInput.disabled = !oosCheckbox.checked;
+    });
+
+    function renderSizes(entries) {
+        container.innerHTML = '';
+        entries.forEach(({label, qty}) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'flex items-center gap-2 border border-warmborder dark:border-line rounded-lg px-3 py-2';
+
+            const hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'size_labels';
+            hidden.value = label;
+
+            const labelEl = document.createElement('span');
+            labelEl.className = 'text-xs font-medium w-12 truncate';
+            labelEl.textContent = label;
+
+            const qtyInput = document.createElement('input');
+            qtyInput.type = 'number';
+            qtyInput.name = 'stock_qtys';
+            qtyInput.min = '0';
+            qtyInput.value = qty;
+            qtyInput.required = true;
+            qtyInput.className = 'w-full text-sm text-right outline-none';
+
+            wrap.append(hidden, labelEl, qtyInput);
+            container.appendChild(wrap);
+        });
+        hint.textContent = entries.length ? '' : 'No lengths / options selected.';
+    }
+
+    function presetEntries(key, qty = 0) {
+        return PRESETS[key].map(label => ({label, qty}));
+    }
+
+    function currentCategory() { return categorySelect.value; }
+
+    function applyCategory() {
+        const cat = currentCategory();
+
+        if (['Lace Front Wigs', 'Closure Wigs', 'Bundles & Frontals'].includes(cat)) {
+            renderSizes(presetEntries('standard_lengths'));
+        } else if (cat === 'Braided Wigs') {
+            renderSizes(presetEntries('braided_lengths'));
+        } else if (cat === 'Hair Care & Accessories') {
+            renderSizes(presetEntries('standard'));
+        } else {
+            container.innerHTML = '';
+            hint.textContent = 'Select a category to choose lengths / options.';
+        }
+    }
+
+    categorySelect.addEventListener('change', applyCategory);
+
+    // Init
+    oosCheckbox.checked = {{ 'true' if product and product.is_out_of_stock else 'false' }};
+    if (EXISTING_SIZES.length) {
+        renderSizes(EXISTING_SIZES.map(s => ({label: s.size_label, qty: s.stock_qty})));
+    } else {
+        applyCategory();
+    }
+</script>
+{% endblock %}
