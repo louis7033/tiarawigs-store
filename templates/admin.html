@@ -196,10 +196,17 @@
                 </div>
                 <div class="px-5 py-4 border-t border-warmborder dark:border-line flex flex-wrap items-center gap-3">
                     <span class="text-xs text-warmgray dark:text-stongray">Status:</span>
-                    <form method="POST" action="{{ url_for('admin_order_status', order_id=o.id) }}" class="flex items-center gap-2">
+                    <form method="POST" action="{{ url_for('admin_order_status', order_id=o.id) }}" class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs text-warmgray dark:text-stongray">Status:</span>
                         <select name="order_status" class="text-sm border border-warmborder dark:border-line rounded-lg px-3 py-1.5 bg-white dark:bg-coal">
                             {% for st in ['pending','processing','shipped','delivered','cancelled'] %}
                             <option value="{{ st }}" {% if o.order_status == st %}selected{% endif %}>{{ st|capitalize }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="text-xs text-warmgray dark:text-stongray">Payment:</span>
+                        <select name="payment_status" class="text-sm border border-warmborder dark:border-line rounded-lg px-3 py-1.5 bg-white dark:bg-coal">
+                            {% for ps in ['pending','paid','failed'] %}
+                            <option value="{{ ps }}" {% if o.payment_status == ps %}selected{% endif %}>{{ ps|capitalize }}</option>
                             {% endfor %}
                         </select>
                         <button type="submit" class="px-4 py-1.5 rounded-full text-xs font-medium bg-charcoal dark:bg-snow text-white dark:text-night hover:bg-[#059669] dark:hover:text-white transition-colors">Update</button>

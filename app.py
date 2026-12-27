@@ -1343,17 +1343,42 @@ def admin_product_toggle_stock(product_id):
 @admin_required
 def admin_order_status(order_id):
     new_status = request.form.get("order_status", "")
+    new_payment = request.form.get("payment_status", "")
     allowed = ("pending", "processing", "shipped", "delivered", "cancelled")
-    if new_status not in allowed:
+    allowed_payment = ("pending", "paid", "failed")
+    if new_status not in allowed or new_payment not in allowed_payment:
         flash("Invalid order status.", "error")
         return redirect(url_for("admin_panel"))
+
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("UPDATE orders SET order_status = %s WHERE id = %s", (new_status, order_id))
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT payment_status FROM orders WHERE id = %s", (order_id,))
+    order = cursor.fetchone()
+    if not order:
+        cursor.close()
+        conn.close()
+        flash("Order not found.", "error")
+        return redirect(url_for("admin_panel"))
+
+    should_fulfill = new_payment == "paid" and order["payment_status"] != "paid"
+    cursor.execute(
+        "UPDATE orders SET order_status = %s WHERE id = %s",
+        (new_status, order_id),
+    )
+    if not should_fulfill:
+        cursor.execute(
+            "UPDATE orders SET payment_status = %s WHERE id = %s",
+            (new_payment, order_id),
+        )
     conn.commit()
     cursor.close()
     conn.close()
-    flash(f"Order #{order_id} marked as {new_status}.", "success")
+
+    if should_fulfill:
+        fulfill_order(order_id)
+        flash(f"Order #{order_id} marked as paid — stock updated.", "success")
+    else:
+        flash(f"Order #{order_id} marked as {new_status}.", "success")
     return redirect(url_for("admin_panel"))
 
 
