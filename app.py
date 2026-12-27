@@ -71,6 +71,12 @@ if CLOUDINARY_ENABLED:
         secure=True,
     )
 
+IS_PRODUCTION = bool(
+    os.getenv("RENDER")
+    or os.getenv("RENDER_EXTERNAL_HOSTNAME")
+    or os.getenv("RENDER_SERVICE_ID")
+)
+
 DELIVERY_ZONES = [
     "Ahafo (Goaso)",
     "Ashanti (Kumasi)",
@@ -1088,18 +1094,22 @@ def compress_image(file):
 
 
 def save_upload(file):
-    """Compress an upload, then store it on Cloudinary when configured, else in static/uploads."""
+    """Compress an upload, then store it on Cloudinary when configured, else in static/uploads.
+
+    Returns (image_url, error_message); error_message is None on a clean Cloudinary upload.
+    """
     if not file or file.filename == "":
-        return None
+        return None, None
     if not allowed_file(file.filename):
-        return None
+        return None, None
 
     try:
         buffer = compress_image(file)
     except Exception:
-        return None
+        return None, None
 
     base = Path(secure_filename(file.filename)).stem or "product"
+    error = None
 
     if CLOUDINARY_ENABLED:
         try:
@@ -1111,9 +1121,16 @@ def save_upload(file):
             )
             secure_url = result.get("secure_url")
             if secure_url:
-                return secure_url
-        except Exception:
-            pass
+                return secure_url, None
+            error = "Cloudinary upload failed: response did not include secure_url"
+        except Exception as e:
+            error = f"Cloudinary upload failed: {e}"
+    elif IS_PRODUCTION:
+        error = (
+            "Cloudinary is not configured in this environment — set "
+            "CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET. "
+            "Fell back to local static/uploads storage."
+        )
 
     try:
         filename = f"{base}.jpg"
@@ -1125,9 +1142,9 @@ def save_upload(file):
 
         with open(UPLOADS_DIR / filename, "wb") as f:
             f.write(buffer.getvalue())
-        return f"/static/uploads/{filename}"
-    except Exception:
-        return None
+        return f"/static/uploads/{filename}", error
+    except Exception as e:
+        return None, error or f"Local image save failed: {e}"
 
 
 def fetch_product_with_sizes(product_id):
@@ -1288,7 +1305,9 @@ def admin_product_add():
             flash("Add at least one length/option with stock.", "error")
             return redirect(url_for("admin_panel"))
 
-        image_url = save_upload(request.files.get("image"))
+        image_url, upload_error = save_upload(request.files.get("image"))
+        if upload_error:
+            flash(upload_error, "error")
         if not image_url:
             image_url = "/static/uploads/placeholder.png"
 
@@ -1345,7 +1364,9 @@ def admin_product_edit(product_id):
             flash("Add at least one length/option with stock.", "error")
             return redirect(url_for("admin_product_edit", product_id=product_id))
 
-        new_image = save_upload(request.files.get("image"))
+        new_image, upload_error = save_upload(request.files.get("image"))
+        if upload_error:
+            flash(upload_error, "error")
         image_url = new_image or product["image_url"]
         total_stock = sum(size_stock.values())
         manual_oos = request.form.get("manual_out_of_stock") == "1"
