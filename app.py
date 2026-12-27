@@ -26,6 +26,15 @@ from flask import (
 )
 from flask_bcrypt import Bcrypt
 
+try:
+    import cloudinary
+    import cloudinary.uploader
+
+    CLOUDINARY_AVAILABLE = True
+except ImportError:
+    cloudinary = None
+    CLOUDINARY_AVAILABLE = False
+
 load_dotenv()
 
 app = Flask(__name__)
@@ -46,6 +55,21 @@ PAYSTACK_PUBLIC_KEY = os.getenv("PAYSTACK_PUBLIC_KEY", "")
 PAYSTACK_SECRET_KEY = os.getenv("PAYSTACK_SECRET_KEY", "")
 PAYSTACK_ENABLED = bool(PAYSTACK_PUBLIC_KEY and PAYSTACK_SECRET_KEY)
 STORE_WHATSAPP_NUMBER = os.getenv("STORE_WHATSAPP_NUMBER", "233241503006")
+
+CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "")
+CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "")
+CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
+CLOUDINARY_ENABLED = (
+    CLOUDINARY_AVAILABLE
+    and bool(CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET)
+)
+if CLOUDINARY_ENABLED:
+    cloudinary.config(
+        cloud_name=CLOUDINARY_CLOUD_NAME,
+        api_key=CLOUDINARY_API_KEY,
+        api_secret=CLOUDINARY_API_SECRET,
+        secure=True,
+    )
 
 DELIVERY_ZONES = [
     "Ahafo (Goaso)",
@@ -1048,22 +1072,50 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+def compress_image(file):
+    """Compress an uploaded image in memory to an optimized JPEG (max width 1200px, q=82)."""
+    from PIL import Image
+
+    img = Image.open(file.stream).convert("RGB")
+    if img.width > 1200:
+        ratio = 1200 / img.width
+        img = img.resize((1200, int(img.height * ratio)), Image.LANCZOS)
+
+    buffer = io.BytesIO()
+    img.save(buffer, "JPEG", quality=82, optimize=True)
+    buffer.seek(0)
+    return buffer
+
+
 def save_upload(file):
-    """Save an uploaded image as an optimized JPEG (max width 1200px, q=82)."""
+    """Compress an upload, then store it on Cloudinary when configured, else in static/uploads."""
     if not file or file.filename == "":
         return None
     if not allowed_file(file.filename):
         return None
 
-    from PIL import Image
+    try:
+        buffer = compress_image(file)
+    except Exception:
+        return None
+
+    base = Path(secure_filename(file.filename)).stem or "product"
+
+    if CLOUDINARY_ENABLED:
+        try:
+            result = cloudinary.uploader.upload(
+                buffer,
+                folder="tiarawigs",
+                public_id=f"{base}-{secrets.token_hex(4)}",
+                resource_type="image",
+            )
+            secure_url = result.get("secure_url")
+            if secure_url:
+                return secure_url
+        except Exception:
+            pass
 
     try:
-        img = Image.open(file.stream).convert("RGB")
-        if img.width > 1200:
-            ratio = 1200 / img.width
-            img = img.resize((1200, int(img.height * ratio)), Image.LANCZOS)
-
-        base = Path(secure_filename(file.filename)).stem or "product"
         filename = f"{base}.jpg"
         # avoid collisions
         counter = 1
@@ -1071,7 +1123,8 @@ def save_upload(file):
             filename = f"{base}-{counter}.jpg"
             counter += 1
 
-        img.save(UPLOADS_DIR / filename, "JPEG", quality=82, optimize=True)
+        with open(UPLOADS_DIR / filename, "wb") as f:
+            f.write(buffer.getvalue())
         return f"/static/uploads/{filename}"
     except Exception:
         return None
