@@ -42,7 +42,9 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 FACEBOOK_CLIENT_ID = os.getenv("FACEBOOK_CLIENT_ID", "")
 FACEBOOK_CLIENT_SECRET = os.getenv("FACEBOOK_CLIENT_SECRET", "")
+PAYSTACK_PUBLIC_KEY = os.getenv("PAYSTACK_PUBLIC_KEY", "")
 PAYSTACK_SECRET_KEY = os.getenv("PAYSTACK_SECRET_KEY", "")
+PAYSTACK_ENABLED = bool(PAYSTACK_PUBLIC_KEY and PAYSTACK_SECRET_KEY)
 STORE_WHATSAPP_NUMBER = os.getenv("STORE_WHATSAPP_NUMBER", "233241503006")
 
 DELIVERY_ZONES = [
@@ -498,6 +500,7 @@ def checkout():
             items=items,
             subtotal=subtotal,
             delivery_zones=DELIVERY_ZONES,
+            paystack_enabled=PAYSTACK_ENABLED,
         )
 
     # POST — validate and create pending order
@@ -545,14 +548,23 @@ def checkout():
             (order_id, item["product_id"], item["size_label"], item["quantity"], item["price_ghs"]),
         )
     conn.commit()
+
+    if not PAYSTACK_ENABLED:
+        # WhatsApp confirmation flow: keep the order pending and clear the cart
+        cursor.execute(
+            "DELETE FROM cart_items WHERE user_id = %s",
+            (session["user_id"],),
+        )
+        conn.commit()
+        cursor.close()
+        conn.close()
+        flash("Order placed! Use the WhatsApp button on your order to confirm payment.", "success")
+        return redirect(url_for("dashboard"))
+
     cursor.close()
     conn.close()
 
     callback_url = url_for("payment_callback", _external=True)
-
-    if not PAYSTACK_SECRET_KEY:
-        # Demo mode: simulate a successful payment locally
-        return redirect(url_for("payment_callback", reference=paystack_ref, demo=1))
 
     payload = {
         "email": session.get("email") or f"customer{session['user_id']}@tiarawigs.com",
@@ -717,6 +729,40 @@ def paystack_webhook():
     return "", 200
 
 
+def whatsapp_order_message(order):
+    lines = [
+        f"Hello Tiarawigs! I'd like to confirm my order #{order['id']}.",
+        "",
+        "Items:",
+    ]
+    for item in order["items"]:
+        line_total = float(item["unit_price_ghs"]) * item["quantity"]
+        lines.append(
+            f"- {item['product_name']} (Length / Option: {item['size_label']}) "
+            f"× {item['quantity']} — GH₵ {line_total:.2f}"
+        )
+    lines += [
+        "",
+        f"Total: GH₵ {float(order['total_amount_ghs']):.2f}",
+        f"Delivery Region: {order.get('delivery_zone') or 'N/A'}",
+    ]
+    if order.get("customer_name"):
+        lines.append(f"Name: {order['customer_name']}")
+    if order.get("phone"):
+        lines.append(f"Phone: {order['phone']}")
+    if order.get("delivery_address"):
+        lines.append(f"Address: {order['delivery_address']}")
+    lines.append("")
+    lines.append("Please confirm availability and delivery details. Thank you!")
+    return "\n".join(lines)
+
+
+def whatsapp_order_link(order):
+    number = "".join(c for c in STORE_WHATSAPP_NUMBER if c.isdigit())
+    text = urllib.parse.quote(whatsapp_order_message(order))
+    return f"https://wa.me/{number}?text={text}"
+
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
@@ -751,6 +797,8 @@ def dashboard():
     for order in orders:
         order["items"] = items_by_order.get(order["id"], [])
         order["items_total"] = sum(i["quantity"] * float(i["unit_price_ghs"]) for i in order["items"])
+        if order["payment_status"] == "pending":
+            order["whatsapp_url"] = whatsapp_order_link(order)
 
     return render_template("dashboard.html", orders=orders)
 
