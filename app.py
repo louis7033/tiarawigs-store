@@ -10,6 +10,7 @@ import urllib.error
 from functools import wraps
 from pathlib import Path
 
+import certifi
 import mysql.connector
 from dotenv import load_dotenv
 from werkzeug.utils import secure_filename
@@ -32,7 +33,10 @@ app.secret_key = os.getenv("SECRET_KEY", "dev_secret")
 bcrypt = Bcrypt(app)
 
 UPLOADS_DIR = Path(__file__).parent / "static" / "uploads"
-UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    os.makedirs(UPLOADS_DIR, exist_ok=True)
+except OSError:
+    pass
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
@@ -88,12 +92,36 @@ except ImportError:
 # ---------- DB helpers ----------
 
 def get_db_connection():
-    return mysql.connector.connect(
-        host=os.getenv("DB_HOST", "127.0.0.1"),
-        user=os.getenv("DB_USER", "root"),
-        password=os.getenv("DB_PASSWORD", ""),
-        database=os.getenv("DB_NAME", "tiarawigs_db"),
-    )
+    port = int(os.getenv("DB_PORT", "3306"))
+    connect_kwargs = {
+        "host": os.getenv("DB_HOST", "127.0.0.1"),
+        "user": os.getenv("DB_USER", "root"),
+        "password": os.getenv("DB_PASSWORD", ""),
+        "database": os.getenv("DB_NAME", "tiarawigs_db"),
+        "port": port,
+    }
+    if os.getenv("DB_SSL", "").lower() == "true" or port == 4000:
+        connect_kwargs.update(
+            {
+                "ssl_ca": certifi.where(),
+                "ssl_disabled": False,
+            }
+        )
+    return mysql.connector.connect(**connect_kwargs)
+
+
+@app.route("/health")
+def health():
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT 1")
+        cursor.fetchone()
+        cursor.close()
+        conn.close()
+        return "OK", 200
+    except Exception as e:
+        return str(e), 500
 
 
 def get_user_by_id(user_id):
